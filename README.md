@@ -10,6 +10,9 @@ modern Linux + CUDA + AI ecosystem.
 > binaries, `.deb` packages, firmware blobs, or CUDA SDK headers**. Third-party vendor
 > inputs remain strictly fetch-only under upstream EULAs (`NOTICE`).
 
+See **[COVERAGE.md](./COVERAGE.md)** for the full feature, implementation, progress,
+and known-gaps tracker across the OS, kernel, CUDA stack, serving tools, and `nvdriver`.
+
 ---
 
 ## Architecture Overview

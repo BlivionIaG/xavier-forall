@@ -95,6 +95,18 @@ class TestXavierForall(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
             self.assertIn("AUDIT_LICENSE PASS", res.stdout)
 
+    def test_coverage_doc_exists_and_has_backlog_sections(self) -> None:
+        cov = (ROOT / "COVERAGE.md").read_text(encoding="utf-8")
+        for heading in (
+            "## 1. Repository Overview",
+            "## 4. Open-Source Rust GPU Driver (`nvdriver`) Coverage",
+            "## 5. Actionable Backlog",
+            "### Done / Live-Verified",
+            "### Needs Fix / Known Caveats",
+            "### Needs Implementation (Next Milestones)",
+        ):
+            self.assertIn(heading, cov)
+
     def test_audit_rejects_missing_spdx_deb_and_copied_notice(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
