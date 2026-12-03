@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""xavier-forall: Meta-repository status, sync, PR tracker, and pre-public license gate."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+MANIFEST_PATH = ROOT_DIR / "repos.toml"
+
+SOURCE_EXTS = {".c", ".h", ".cu", ".cuh", ".py", ".sh", ".rs"}
+SOURCE_NAMES = {"Makefile"}
+
+FORBIDDEN_EXTS = (
+    ".deb",
+    ".rpm",
+    ".bin",
+    ".fw",
+    ".cubin",
+    ".ptx",
+    ".ko",
+    ".o",
+    ".a",
+    ".tar.gz",
+    ".tar.xz",
+    ".tar.zst",
+    ".tgz",
+    ".zip",
+    ".gguf",
+    ".safetensors",
+)
+
+FORBIDDEN_FILENAMES = {
+    "cuda.h",
+    "cuda_runtime.h",
+    "nvml.h",
+    "nvbufsurface.h",
+    "nvbufsurftransform.h",
+    "v4l2_nv_extensions.h",
+    "nvfs-core.h",
+    "nvfs-core.c",
+    "libnvidia-ml.so",
+    "libcuda.so",
+    "libcufile.so",
+}
+
+# Build regexes dynamically so this script does not trigger its own pattern scan.
+PROVENANCE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("copied_upstream_header", re.compile(r"Copied from NVID" r"IA\b", re.IGNORECASE)),
+    ("placeholder_domain", re.compile(r"@xavier\.in" r"valid\b", re.IGNORECASE)),
+    ("private_key_block", re.compile(r"-----BEGIN ([A-Z0-9]+ )*PRIVATE " r"KEY-----")),
+    ("rfc1918_ip", re.compile(r"(?<![0-9.])192\.168\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9.])")),
+    ("board_mac_prefix", re.compile(r"\b48:b0:2" r"d:[0-9a-f]{2}:[0-9a-f]{2}:[0-9a-f]{2}\b", re.I)),
+    ("local_identity", re.compile(r"\b(klet" r"or|mia" r"bi|par1-dgxspark" r"atom)\b", re.I)),
+]
+
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", "node_modules"}
+
+
+def load_manifest(path: Path = MANIFEST_PATH) -> dict:
+    with path.open("rb") as fh:
+        return tomllib.load(fh)
+
+
+def workspace_root(cli_root: str | None = None) -> Path:
+    if cli_root:
+        return Path(cli_root).expanduser().resolve()
+    env = os.environ.get("XAVIER_WORKSPACE_ROOT")
+    if env:
+        return Path(env).expanduser().resolve()
+    return ROOT_DIR.parent
+
+
+def run_cmd(cmd: list[str], cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        cmd,
+        cwd=str(cwd) if cwd else None,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=check,
+    )
+
+
+def find_bash() -> str | None:
+    for cand in ("/opt/homebrew/bin/bash", "/usr/local/bin/bash", shutil.which("bash")):
+        if not cand:
+            continue
+        p = run_cmd([cand, "-c", "echo ${BASH_VERSINFO[0]}"])
+        if p.returncode == 0 and p.stdout.strip().isdigit() and int(p.stdout.strip()) >= 4:
+            return cand
+    return None
+
+
+def find_sibling_tool(rel_path: str, ws: Path) -> Path | None:
+    for base in (ws / "xavier", ROOT_DIR.parent / "xavier"):
+        cand = base / rel_path
+        if cand.is_file():
+            return cand
+    return None
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    data = load_manifest()
+    ws = workspace_root(args.workspace)
+    print(f"Workspace: {ws}\n")
+    print(f"{'ID':<16} {'VIS':<8} {'BRANCH':<26} {'SHA':<10} {'STATE':<10} {'LOCAL PATH'}")
+    print("-" * 92)
+    for entry in data.get("repos", []):
+        repo_dir = ws / entry["local_dir"]
+        vis = entry.get("visibility", "?")
+        if not (repo_dir / ".git").exists():
+            print(f"{entry['id']:<16} {vis:<8} {'(not cloned)':<26} {'-':<10} {'MISSING':<10} {repo_dir}")
+            continue
+        br = run_cmd(["git", "-C", str(repo_dir), "branch", "--show-current"]).stdout.strip() or "HEAD"
+        sha = run_cmd(["git", "-C", str(repo_dir), "rev-parse", "--short", "HEAD"]).stdout.strip() or "-"
+        dirty = run_cmd(["git", "-C", str(repo_dir), "status", "--porcelain"]).stdout.strip()
+        state = "DIRTY" if dirty else "CLEAN"
+        print(f"{entry['id']:<16} {vis:<8} {br:<26} {sha:<10} {state:<10} {repo_dir}")
+    print("\nPlanned Phase-3 split-outs:")
+    for item in data.get("planned_splitouts", []):
+        print(f"  - {item['id']:<14} -> {item['target_repo']} ({item['license']}, gate={item['gate_status']})")
+    return 0
+
+
+def cmd_pr_status(args: argparse.Namespace) -> int:
+    if not shutil.which("gh"):
+        print("error: gh CLI not found in PATH", file=sys.stderr)
+        return 2
+    data = load_manifest()
+    targets: list[tuple[str, str | None]] = []
+    for entry in data.get("repos", []):
+        if entry.get("upstream"):
+            targets.append((entry["upstream"], "BlivionIaG"))
+        if entry.get("visibility") == "public":
+            targets.append((entry["repo"], None))
+
+    seen: set[tuple[str, str | None]] = set()
+    for repo_slug, author in targets:
+        key = (repo_slug, author)
+        if key in seen:
+            continue
+        seen.add(key)
+        cmd = ["gh", "pr", "list", "--repo", repo_slug, "--state", "open", "--limit", "10"]
+        if author:
+            cmd.extend(["--author", author])
+        res = run_cmd(cmd)
+        print(f"=== PRs: {repo_slug}" + (f" (author={author})" if author else "") + " ===")
+        if res.returncode != 0:
+            print(f"  [error] {res.stderr.strip()}")
+            continue
+        out = res.stdout.strip()
+        print("  (none)" if not out else "\n".join(f"  {line}" for line in out.splitlines()))
+    return 0
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    data = load_manifest()
+    ws = workspace_root(args.workspace)
+    rc = 0
+    for entry in data.get("repos", []):
+        repo_dir = ws / entry["local_dir"]
+        if not (repo_dir / ".git").exists():
+            print(f"SKIP {entry['id']}: not present at {repo_dir}")
+            continue
+        if entry["id"] == "TensorFold" and not args.include_tensorfold:
+            print(f"SKIP {entry['id']}: protected by default (pass --include-tensorfold to fetch)")
+            continue
+        res = run_cmd(["git", "-C", str(repo_dir), "fetch", "--all", "--prune"])
+        if res.returncode != 0:
+            print(f"FAIL {entry['id']} fetch: {res.stderr.strip()}")
+            rc = 1
+            continue
+        status = run_cmd(["git", "-C", str(repo_dir), "status", "--porcelain"]).stdout.strip()
+        if args.pull and not status:
+            pull_res = run_cmd(["git", "-C", str(repo_dir), "pull", "--ff-only"])
+            msg = "pulled ff-only" if pull_res.returncode == 0 else f"pull skipped ({pull_res.stderr.strip()})"
+        elif args.pull:
+            msg = "fetched (dirty tree, pull skipped)"
+        else:
+            msg = "fetched"
+        print(f"OK   {entry['id']}: {msg}")
+    return rc
+
+
+def _is_shared_object(name: str) -> bool:
+    return name.endswith(".so") or ".so." in name
+
+
+def _iter_tree_files(target: Path) -> list[Path]:
+    files: list[Path] = []
+    for root, dirs, filenames in os.walk(target):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for fn in sorted(filenames):
+            files.append(Path(root) / fn)
+    return files
+
+
+def _check_license_and_spdx(target: Path, files: list[Path], allow_subdir: bool) -> list[str]:
+    findings: list[str] = []
+    if not allow_subdir:
+        if not any((target / name).is_file() for name in ("LICENSE", "LICENSE.txt", "LICENSE.md", "COPYING")):
+            findings.append("LICENSE: missing top-level LICENSE/COPYING file")
+
+    for p in files:
+        rel = p.relative_to(target)
+        if p.suffix in SOURCE_EXTS or p.name in SOURCE_NAMES:
+            try:
+                head = "\n".join(p.read_text(encoding="utf-8", errors="replace").splitlines()[:6])
+            except OSError as exc:
+                findings.append(f"READ_ERROR: {rel}: {exc}")
+                continue
+            if "SPDX-License-Identifier:" not in head:
+                findings.append(f"MISSING_SPDX: {rel}")
+    return findings
+
+
+def _check_artifacts_and_text(target: Path, files: list[Path]) -> list[str]:
+    findings: list[str] = []
+    for p in files:
+        rel = p.relative_to(target)
+        lower_name = p.name.lower()
+        if lower_name in FORBIDDEN_FILENAMES or _is_shared_object(lower_name) or lower_name.endswith(FORBIDDEN_EXTS):
+            findings.append(f"FORBIDDEN_ARTIFACT: {rel}")
+            continue
+        try:
+            raw = p.read_bytes()
+        except OSError as exc:
+            findings.append(f"READ_ERROR: {rel}: {exc}")
+            continue
+        if b"\x00" in raw[:4096]:
+            findings.append(f"BINARY_FILE: {rel}")
+            continue
+        text = raw.decode("utf-8", errors="replace")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for tag, rx in PROVENANCE_PATTERNS:
+                if rx.search(line):
+                    findings.append(f"HYGIENE({tag}): {rel}:{lineno}")
+    return findings
+
+
+def cmd_audit_license(args: argparse.Namespace) -> int:
+    target = Path(args.path).expanduser().resolve()
+    if not target.is_dir():
+        print(f"error: not a directory: {target}", file=sys.stderr)
+        return 2
+
+    ws = workspace_root(args.workspace)
+    files = _iter_tree_files(target)
+    findings: list[str] = []
+    findings.extend(_check_license_and_spdx(target, files, args.allow_subdir))
+    findings.extend(_check_artifacts_and_text(target, files))
+
+    # Optionally run sibling scrub_check.sh if present
+    scrub = Path(args.scrub_script).resolve() if args.scrub_script else find_sibling_tool(
+        "xavier_os/ship/scrub/scrub_check.sh", ws
+    )
+    bash_bin = find_bash()
+    if scrub and scrub.is_file() and bash_bin:
+        if (target / ".git").exists():
+            # scrub_check.sh flags a top-level .git as GIT_DIR; copy clean worktree to a temp dir
+            with tempfile.TemporaryDirectory() as tmp:
+                clean_copy = Path(tmp) / target.name
+                shutil.copytree(target, clean_copy, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
+                res = run_cmd([bash_bin, str(scrub), str(clean_copy)])
+        else:
+            res = run_cmd([bash_bin, str(scrub), str(target)])
+        if res.returncode != 0:
+            findings.append(f"SCRUB_TREE_FAIL:\n{res.stdout.strip()}")
+        if args.check_history and (target / ".git").exists():
+            hres = run_cmd([bash_bin, str(scrub), "--history", str(target)])
+            if hres.returncode != 0:
+                findings.append(f"SCRUB_HISTORY_FAIL:\n{hres.stdout.strip()}")
+
+    # If components.tsv exists inside target, verify manifest + lock consistency
+    manifest_tsv = target / "xavier_os" / "ship" / "manifest" / "components.tsv"
+    if manifest_tsv.is_file() and bash_bin:
+        check_sh = target / "xavier_os" / "ship" / "manifest" / "check_manifest.sh"
+        if check_sh.is_file():
+            mres = run_cmd([bash_bin, str(check_sh), "--verify-lock"])
+            if mres.returncode != 0:
+                findings.append(f"MANIFEST_FAIL:\n{mres.stdout.strip()} {mres.stderr.strip()}")
+
+    if findings:
+        print(f"AUDIT_LICENSE FAIL ({len(findings)} issue(s)) in {target}:")
+        for item in findings:
+            print(f"  - {item}")
+        return 1
+
+    print(f"AUDIT_LICENSE PASS ({len(files)} files scanned) in {target}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="xavier-forall",
+        description="Meta-repository CLI for the Jetson AGX Xavier open-source ecosystem.",
+    )
+    p.add_argument("--workspace", help="Override workspace root directory")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp_status = sub.add_parser("status", help="Show local clone status for all tracked repositories")
+    sp_status.set_defaults(func=cmd_status)
+
+    sp_pr = sub.add_parser("pr-status", help="Show open upstream/fork PRs via gh")
+    sp_pr.set_defaults(func=cmd_pr_status)
+
+    sp_sync = sub.add_parser("sync", help="Fetch remotes across tracked repositories")
+    sp_sync.add_argument("--pull", action="store_true", help="Also git pull --ff-only on clean repos")
+    sp_sync.add_argument("--include-tensorfold", action="store_true", help="Include TensorFold in sync")
+    sp_sync.set_defaults(func=cmd_sync)
+
+    sp_audit = sub.add_parser("audit-license", help="Pre-public license, SPDX, binary, and hygiene audit")
+    sp_audit.add_argument("path", help="Directory or repository to audit")
+    sp_audit.add_argument("--allow-subdir", action="store_true", help="Do not require top-level LICENSE (pre-split subdir check)")
+    sp_audit.add_argument("--check-history", action="store_true", help="Also run scrub_check.sh --history if git repo")
+    sp_audit.add_argument("--scrub-script", help="Explicit path to scrub_check.sh")
+    sp_audit.set_defaults(func=cmd_audit_license)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

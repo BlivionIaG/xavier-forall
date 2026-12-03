@@ -1,0 +1,23 @@
+xavier-forall
+Copyright 2026 BlivionIaG
+
+This product includes orchestration metadata, compatibility documentation, and
+release-hygiene tooling licensed under the Apache License, Version 2.0.
+
+Third-Party Marks & Non-Affiliation Notice
+------------------------------------------
+"NVIDIA", "Jetson", "Xavier", "Volta", "CUDA", "NVML", "nvidia-smi", and
+"Tegra" are trademarks or registered trademarks of NVIDIA Corporation.
+"Omarchy" is a registered trademark of Omacom Foundation.
+"Arch Linux ARM", "Hyprland", and "PyTorch" belong to their respective owners.
+
+This project is an independent open-source effort and is not affiliated with,
+sponsored by, or endorsed by NVIDIA Corporation or Omacom Foundation.
+
+Fetch-Only Binary Policy
+------------------------
+Neither `xavier-forall` nor any public split-out repository ships or mirrors
+NVIDIA proprietary binaries, firmware blobs, CUDA libraries, L4T `.deb`
+packages, or proprietary NVIDIA headers. All third-party vendor components are
+referenced by pinned upstream URL and SHA-256 checksum only, and require
+explicit user acceptance of upstream license terms on the target device.

@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[meta]
+name = "xavier-forall"
+version = "0.1.0"
+target_platform = "NVIDIA Jetson AGX Xavier (Tegra194 / GV11B sm_72)"
+default_license = "Apache-2.0"
+
+[[repos]]
+id = "xavier-forall"
+repo = "BlivionIaG/xavier-forall"
+local_dir = "xavier-forall"
+role = "meta-repo"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0"
+compat_kernel = "Linux 7.3.6 / 6.18.63 LTS"
+compat_cuda = "CUDA 12.6.85 / CUDA 13.0.2"
+owns = ["repository manifest", "compatibility matrix", "cross-repo status & sync CLI", "pre-public license audit gate"]
+
+[[repos]]
+id = "xavier-dev"
+repo = "BlivionIaG/xavier-dev"
+local_dir = "xavier"
+role = "monorepo-workbench"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0 (scripts/tools); GPL-2.0-only (kernel configs/patches)"
+compat_kernel = "Linux 7.3.6-xavier1-gpu / 7.3.6-xavier4k-gpu / 6.18.63-xavier3-gpu"
+compat_cuda = "CUDA 12.6.85 + R36.5.2 userland"
+owns = ["mainline kernel patches", "PKGBUILDs", "Ansible playbooks", "xavier-nvml", "xcufile", "xavier-media", "xavier-power", "xavier_lite", "validation suites"]
+
+[[repos]]
+id = "xavier-os"
+repo = "BlivionIaG/xavier-os"
+local_dir = "xavier-os"
+role = "clean-distribution-export"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0 + GPL-2.0-only (kernel fragments/patches)"
+compat_kernel = "Linux 7.3.6-xavier1-gpu / 6.18.63-xavier3-gpu"
+compat_cuda = "CUDA 12.6.85 (fetch-only NVIDIA installers)"
+owns = ["clean scrubbed Arch Linux ARM build recipes", "inputs.lock", "components.tsv license manifest"]
+
+[[repos]]
+id = "volta-forever"
+repo = "BlivionIaG/volta-forever"
+upstream = "nbald/volta-forever"
+local_dir = "volta-forever"
+role = "cuda-compat-layer"
+visibility = "public"
+default_branch = "feat/aarch64-xavier-sm72"
+license = "Apache-2.0; LGPL-2.1-only (crates/vf-tables)"
+compat_kernel = "Linux 6.18+ / 7.3.6"
+compat_cuda = "CUDA 13.0.2 on CUDA 12.6 / R36 12060"
+owns = ["aarch64 sm_72 proxy", "bf16tc software FP16/BF16 Tensor Core shim", "cuCtxCreate_v4 & cudaDeviceProp ABI shim", "upstream PRs #30, #36 & issue #37"]
+
+[[repos]]
+id = "nvdriver"
+repo = "BlivionIaG/nvdriver"
+upstream = "QuixiAI/nvdriver"
+local_dir = "nvdriver"
+role = "open-rust-gpu-driver"
+visibility = "public"
+default_branch = "feat/arm64-xavier-gv11b"
+license = "MIT OR Apache-2.0; GPL-2.0-only (kernel C shim)"
+compat_kernel = "Linux 7.3.6-xavier1-gpu"
+compat_cuda = "Zero-libcuda live GV11B /dev/nvgpu + /dev/nvmap"
+owns = ["ARM64 PCIe + internal Tegra194 GV11B driver", "Linux 7.3 Kbuild support", "8-gate / SwiGLU / Attention live runner", "upstream PRs #224, #355, #356, #385"]
+
+[[repos]]
+id = "TensorFold"
+repo = "BlivionIaG/TensorFold"
+upstream = "ashhart/TensorFold"
+local_dir = "TensorFold"
+role = "inference-engine"
+visibility = "public"
+default_branch = "feat/xavier-sm72-lfm3-omni"
+license = "Apache-2.0"
+compat_kernel = "Linux 7.3.6-xavier1-gpu"
+compat_cuda = "CUDA 12.6 sm_72"
+owns = ["Volta sm_72 compute & multimodal kernels"]
+
+[[planned_splitouts]]
+id = "xavier-nvml"
+target_repo = "BlivionIaG/xavier-nvml"
+source_in_xavier_dev = "xavier_os/nvml"
+license = "Apache-2.0"
+visibility = "private"
+gate_status = "ready-for-phase-3"
+description = "Clean-room open-source libnvidia-ml.so.1 & nvidia-smi over sysfs/procfs/hwmon/debugfs (0 MiB CMA cost)"
+
+[[planned_splitouts]]
+id = "xcufile"
+target_repo = "BlivionIaG/xcufile"
+source_in_xavier_dev = "xavier_os/gds/xcufile"
+license = "Apache-2.0"
+visibility = "private"
+gate_status = "ready-for-phase-3"
+description = "Clean-room cuFile-compatible userspace GDS library over /dev/nvidia-fs* with minimal wire-ABI header"
+
+[[planned_splitouts]]
+id = "xavier-tools"
+target_repo = "BlivionIaG/xavier-tools"
+source_in_xavier_dev = "xavier_os/media, xavier_os/scripts/media, xavier_os/scripts/power"
+license = "Apache-2.0"
+visibility = "private"
+gate_status = "ready-for-phase-3"
+description = "Native V4L2 M2M NVENC/NVDEC/VIC tools (xavier-nvcodec, xavier-video) + unified mainline power/fan/EMC CLI & daemons"
+
+[[planned_splitouts]]
+id = "xavier-lite"
+target_repo = "BlivionIaG/xavier-lite"
+source_in_xavier_dev = "xavier_lite"
+license = "Apache-2.0"
+visibility = "private"
+gate_status = "ready-for-phase-3"
+description = "PagedAttention-lite W4A16 LLM inference server with native sm_72 AWQ GEMM & paged GQA FlashAttention kernels"
