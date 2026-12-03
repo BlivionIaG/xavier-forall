@@ -45,23 +45,25 @@ flowchart TD
 | `BlivionIaG/xavier-dev` | Primary engineering monorepo, mainline kernel patches, validation & research | Private | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/xavier-os` | Scrubbed Arch Linux ARM distribution recipes & package lock/manifest | Private | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/volta-forever` | Fork of `nbald/volta-forever`: CUDA 13.0 + `bf16tc` + `sm_72` proxy & ABI bridge | Public | `feat/aarch64-xavier-sm72` | Apache-2.0 / LGPL-2.1 |
-| `BlivionIaG/nvdriver` | Fork of `QuixiAI/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |
+| `BlivionIaG/nvdriver` | Fork of `QuixiAI/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver (Stages 0–5 host + Kbuild) | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/TensorFold` | Fork of `ashhart/TensorFold`: Volta `sm_72` inference compute & kernels | Public | `feat/xavier-sm72-lfm3-omni` | Apache-2.0 |
+| `BlivionIaG/xavier-nvml` | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | Private | `main` | Apache-2.0 |
+| `BlivionIaG/xcufile` | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | Private | `main` | Apache-2.0 |
+| `BlivionIaG/xavier-tools` | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack | Private | `main` | Apache-2.0 |
+| `BlivionIaG/xavier-lite` | PagedAttention-lite W4A16 inference server with native `sm_72` kernels | Private | `main` | Apache-2.0 |
 
 ---
 
-## Planned Standalone Split-Outs (Gated Behind Pre-Public Audit)
+## Standalone Split-Outs (Extracted & License-Audited)
 
-Each standalone extraction starts as a **private** repository with freshly scrubbed
-commits and must pass `bin/xavier-forall audit-license` (zero findings) plus unit
-tests before ever being considered for public visibility:
+All 4 standalone extractions are **private** repositories with clean git histories passing `bin/xavier-forall audit-license --check-history` (0 findings):
 
-| Target Repository | Source in `xavier-dev` | License | Scope |
-|---|---|---|---|
-| `BlivionIaG/xavier-nvml` | `xavier_os/nvml/` | Apache-2.0 | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) |
-| `BlivionIaG/xcufile` | `xavier_os/gds/xcufile/` | Apache-2.0 | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` |
-| `BlivionIaG/xavier-tools` | `xavier_os/{media,scripts/media,scripts/power}/` | Apache-2.0 | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack |
-| `BlivionIaG/xavier-lite` | `xavier_lite/` | Apache-2.0 | PagedAttention-lite W4A16 inference server with native `sm_72` kernels |
+| Target Repository | Source in `xavier-dev` | License | Scope | Gate |
+|---|---|---|---|---|
+| `BlivionIaG/xavier-nvml` | `xavier_os/nvml/` | Apache-2.0 | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | `extracted-private-audited` |
+| `BlivionIaG/xcufile` | `xavier_os/gds/xcufile/` | Apache-2.0 | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | `extracted-private-audited` |
+| `BlivionIaG/xavier-tools` | `xavier_os/{media,scripts/media,scripts/power}/` | Apache-2.0 | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack | `extracted-private-audited` |
+| `BlivionIaG/xavier-lite` | `xavier_lite/` | Apache-2.0 | PagedAttention-lite W4A16 inference server with native `sm_72` kernels | `extracted-private-audited` |
 
 ---
 
@@ -92,6 +94,12 @@ Set `XAVIER_WORKSPACE_ROOT` to the parent folder containing your local clones
 
 # Run the pre-public license, SPDX, proprietary-artifact, and scrub audit gate
 ./bin/xavier-forall audit-license /path/to/repo --check-history
+
+# Audit all standalone Apache-2.0 repositories in repos.toml
+./bin/xavier-forall audit-all
+
+# Verify local nvdriver fork (cargo fmt, clippy -D warnings, gv11b tests, C11 host fixture)
+./bin/xavier-forall verify-driver
 
 # Safely fetch remotes across local clones (pass --pull to fast-forward clean repos)
 ./bin/xavier-forall sync

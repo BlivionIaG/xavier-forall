@@ -14,9 +14,10 @@ role = "meta-repo"
 visibility = "private"
 default_branch = "main"
 license = "Apache-2.0"
+audit_gate = true
 compat_kernel = "Linux 7.3.6 / 6.18.63 LTS"
 compat_cuda = "CUDA 12.6.85 / CUDA 13.0.2"
-owns = ["repository manifest", "compatibility matrix", "cross-repo status & sync CLI", "pre-public license audit gate"]
+owns = ["repository manifest", "compatibility matrix", "cross-repo status, audit-all, verify-driver & pr-status CLI", "pre-public license audit gate"]
 
 [[repos]]
 id = "xavier-dev"
@@ -53,7 +54,7 @@ default_branch = "feat/aarch64-xavier-sm72"
 license = "Apache-2.0; LGPL-2.1-only (crates/vf-tables)"
 compat_kernel = "Linux 6.18+ / 7.3.6"
 compat_cuda = "CUDA 13.0.2 on CUDA 12.6 / R36 12060"
-owns = ["aarch64 sm_72 proxy", "bf16tc software FP16/BF16 Tensor Core shim", "cuCtxCreate_v4 & cudaDeviceProp ABI shim", "upstream PRs #30, #36 & issue #37"]
+owns = ["aarch64 sm_72 proxy & AAPCS64 fwdgen", "bf16tc software FP16/BF16 Tensor Core shim", "cuCtxCreate_v4 & cudaDeviceProp ABI shim", "upstream PRs #30 (Ready), #36 (Draft) & issue #37"]
 
 [[repos]]
 id = "nvdriver"
@@ -66,7 +67,7 @@ default_branch = "feat/arm64-xavier-gv11b"
 license = "MIT OR Apache-2.0; GPL-2.0-only (kernel C shim)"
 compat_kernel = "Linux 7.3.6-xavier1-gpu"
 compat_cuda = "Zero-libcuda live GV11B /dev/nvgpu + /dev/nvmap"
-owns = ["ARM64 PCIe + internal Tegra194 GV11B driver", "Linux 7.3 Kbuild support", "8-gate / SwiGLU / Attention live runner", "upstream PRs #224, #355, #356, #385"]
+owns = ["ARM64 PCIe + internal Tegra194 GV11B driver (Stages 0-5 host + ARM64 Kbuild)", "Linux 7.3 Kbuild support & check_kernel_module.py", "8 merged + 11 open upstream PRs (#224..#470)"]
 
 [[repos]]
 id = "TensorFold"
@@ -81,13 +82,65 @@ compat_kernel = "Linux 7.3.6-xavier1-gpu"
 compat_cuda = "CUDA 12.6 sm_72"
 owns = ["Volta sm_72 compute & multimodal kernels"]
 
+[[repos]]
+id = "xavier-nvml"
+repo = "BlivionIaG/xavier-nvml"
+local_dir = "xavier-nvml"
+role = "nvml-telemetry"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0"
+audit_gate = true
+compat_kernel = "Linux 7.3.6 / 6.18.63 LTS"
+compat_cuda = "CUDA 12.6.85 / ABI 12.540.5.0"
+owns = ["clean-room libnvidia-ml.so.1 & nvidia-smi over sysfs/procfs/hwmon/debugfs (0 MiB CMA)"]
+
+[[repos]]
+id = "xcufile"
+repo = "BlivionIaG/xcufile"
+local_dir = "xcufile"
+role = "gpudirect-storage"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0"
+audit_gate = true
+compat_kernel = "Linux 7.3.6-xavier4k-gpu (64 KiB)"
+compat_cuda = "CUDA 12.6.85 + nvidia-fs"
+owns = ["clean-room synchronous cuFile* client over /dev/nvidia-fs*"]
+
+[[repos]]
+id = "xavier-tools"
+repo = "BlivionIaG/xavier-tools"
+local_dir = "xavier-tools"
+role = "media-and-power-tools"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0"
+audit_gate = true
+compat_kernel = "Linux 7.3.6 / 6.18.63 LTS"
+compat_cuda = "V4L2 M2M (R36 fetch-only) + sysfs/devfreq"
+owns = ["xavier-nvcodec, xavier-video, xavier-power, xavier-fancontrol, xavier-powerd, xavier-smi"]
+
+[[repos]]
+id = "xavier-lite"
+repo = "BlivionIaG/xavier-lite"
+local_dir = "xavier-lite"
+role = "inference-server"
+visibility = "private"
+default_branch = "main"
+license = "Apache-2.0"
+audit_gate = true
+compat_kernel = "Linux 7.3.6 / 6.18.63 LTS"
+compat_cuda = "CUDA 12.6 sm_72"
+owns = ["PagedAttention-lite W4A16 inference server with native sm_72 AWQ & FlashAttention kernels"]
+
 [[planned_splitouts]]
 id = "xavier-nvml"
 target_repo = "BlivionIaG/xavier-nvml"
 source_in_xavier_dev = "xavier_os/nvml"
 license = "Apache-2.0"
 visibility = "private"
-gate_status = "ready-for-phase-3"
+gate_status = "extracted-private-audited"
 description = "Clean-room open-source libnvidia-ml.so.1 & nvidia-smi over sysfs/procfs/hwmon/debugfs (0 MiB CMA cost)"
 
 [[planned_splitouts]]
@@ -96,7 +149,7 @@ target_repo = "BlivionIaG/xcufile"
 source_in_xavier_dev = "xavier_os/gds/xcufile"
 license = "Apache-2.0"
 visibility = "private"
-gate_status = "ready-for-phase-3"
+gate_status = "extracted-private-audited"
 description = "Clean-room cuFile-compatible userspace GDS library over /dev/nvidia-fs* with minimal wire-ABI header"
 
 [[planned_splitouts]]
@@ -105,7 +158,7 @@ target_repo = "BlivionIaG/xavier-tools"
 source_in_xavier_dev = "xavier_os/media, xavier_os/scripts/media, xavier_os/scripts/power"
 license = "Apache-2.0"
 visibility = "private"
-gate_status = "ready-for-phase-3"
+gate_status = "extracted-private-audited"
 description = "Native V4L2 M2M NVENC/NVDEC/VIC tools (xavier-nvcodec, xavier-video) + unified mainline power/fan/EMC CLI & daemons"
 
 [[planned_splitouts]]
@@ -114,5 +167,5 @@ target_repo = "BlivionIaG/xavier-lite"
 source_in_xavier_dev = "xavier_lite"
 license = "Apache-2.0"
 visibility = "private"
-gate_status = "ready-for-phase-3"
+gate_status = "extracted-private-audited"
 description = "PagedAttention-lite W4A16 LLM inference server with native sm_72 AWQ GEMM & paged GQA FlashAttention kernels"
