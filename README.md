@@ -48,7 +48,7 @@ flowchart TD
 | `BlivionIaG/xavier-dev` | Primary engineering monorepo, mainline kernel patches, validation & research | Private | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/xavier-os` | Scrubbed Arch Linux ARM distribution recipes & package lock/manifest | Private | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/volta-forever` | Fork of `nbald/volta-forever`: CUDA 13.0 + `bf16tc` + `sm_72` proxy & ABI bridge | Public | `feat/aarch64-xavier-sm72` | Apache-2.0 / LGPL-2.1 |
-| `BlivionIaG/nvdriver` | Fork of `QuixiAI/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver (Stages 0–5 host + Kbuild) | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |
+| `BlivionIaG/nvdriver` | Fork of `QuixiAI/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver (live-verified Stages 0–5) | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/TensorFold` | Fork of `ashhart/TensorFold`: Volta `sm_72` inference compute & kernels | Public | `feat/xavier-sm72-lfm3-omni` | Apache-2.0 |
 | `BlivionIaG/xavier-nvml` | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | Private | `main` | Apache-2.0 |
 | `BlivionIaG/xcufile` | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | Private | `main` | Apache-2.0 |

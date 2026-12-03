@@ -14,7 +14,7 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 | `BlivionIaG/xavier-dev` | Monorepo workbench, kernel patches, PKGBUILDs, test suites | `main` | Active (`169`-row feature baseline) |
 | `BlivionIaG/xavier-os` | Scrubbed reproducible Arch Linux ARM distribution recipes | `main` | Tagged `v0.2.4`; unsigned local repo (Gate B open) |
 | `BlivionIaG/volta-forever` | CUDA `13.0.2` toolchain + `bf16tc` + ABI bridge on CUDA `12.6` | `feat/aarch64-xavier-sm72` | Live-verified (`llama.cpp`, `cuda-extended` `27/0`) |
-| `BlivionIaG/nvdriver` | Open Rust ARM64 PCIe + internal `GV11B` Linux `7.3` driver | `feat/arm64-xavier-gv11b` | Live-verified Stages `0..3` + DRM; Stage `4` reaches `mb0=0x7` |
+| `BlivionIaG/nvdriver` | Open Rust ARM64 PCIe + internal `GV11B` Linux `7.3` driver | `feat/arm64-xavier-gv11b` | Live-verified Stages `0..5` (PMU HS ACR + FECS/GPCCS + GR) + DRM |
 | `BlivionIaG/TensorFold` | Volta `sm_72` inference engine & Vulkan compute | `feat/xavier-sm72-lfm3-omni` | Live-verified Vulkan stages `1..5` & `sm_72` compute |
 | `BlivionIaG/xavier-nvml` | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (`0 MiB` CMA) | `main` | Extracted, audited (`0` findings), live-verified |
 | `BlivionIaG/xcufile` | Clean-room synchronous GPUDirect Storage client (`nvidia-fs`) | `main` | Extracted, audited (`0` findings), live-verified on `64 KiB` L5 |
@@ -71,8 +71,8 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 | **1** | 10-blob `/lib/firmware/gv11b/` loader & validator (`gv11b_fw`), 4 KiB sysmem BAR2 instance block, platform IRQ handler | Pass | **Live-Verified** (`fw=1`, `4096 B` coherent instance block, platform IRQs registered) |
 | **2** | Sysmem BAR2 bind (`PBUS_BAR2_BLOCK` `0xe01894d4`) + readback verification | Pass | **Live-Verified** (`bar2=0xe01894d4`, clean bind & quiesce) |
 | **3** | Privring enumerate, FB sysmem init (`0x100c80`), PDB TLB invalidate, fuse probe, `FB_MMU_WPR_INFO` WPR1 discovery | Pass | **Live-Verified** (`fb=1`, `priv=1`, `dbg=0`, real `2 MiB` WPR1 discovered) |
-| **4** | `PMC_ENABLE` PFIFO/PGRAPH release, `compose_wpr_blob` (`[GPCCS, FECS]`, variable-len insts), `patch_acr_desc_v1` (`wpr_region_id=1`), PMU HS ACR boot | Pass | **Partial / Active Debug**: ACR executes cleanly and halts without hangs/oops (`blob_sz=51456`, `bar0_err=0`, `ecc=0`). Adding `wpr_region_id=1` advanced PMU `mailbox0` from `0x0b` -> **`0x07`** (next fix needed) |
-| **5** | GR/FECS/GPCCS ctxsw start, discover methods (`image_size`), GV11B GR deltas, SM ECC scrub/readback | Pass | **Host-Verified / Blocked on Stage 4** (`acr_ran=0` until Stage 4 clears `mb0=0`) |
+| **4** | `PMC_ENABLE` PFIFO/PGRAPH release, `compose_wpr_blob` (`[GPCCS, FECS]` on `NETD_img.bin`), `patch_acr_desc_v1` (`wpr_region_id=0`), PMU HS ACR boot | Pass | **Live-Verified** (`PMU HS ACR OK`: `blob_sz=49408`, `mb0=0`, `mb1=0`, `bar0_err=0`, `ecc=0`, `acr=1`) |
+| **5** | GR/FECS/GPCCS ctxsw start, discover methods (`image_size`), GV11B GR deltas, SM ECC fuse & status readback | Pass | **Live-Verified** (`gr=1`, `img_sz=228608`, `ecc=0`, clean unload with `0` oops) |
 | **6+** | Native `nvidia_rs.ko` FIFO/runlist/channel, `GV11B` MMU VMM map/unmap, TSG/USERD doorbell & direct compute ioctls without `nvgpu` | Core unit tests (`gv11b_sysmem_userd`, `rmapi`) | **Needs Implementation** in `platform_driver.c` / RM glue |
 
 ### 4.2 Live Userspace Bridge (`gv11b_bridge` over `/dev/nvgpu/igpu0/*` + `/dev/nvmap`)
@@ -94,14 +94,13 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 - Pure CUDA `12.6.85` stack + opt-in CUDA `13.0.2` (`volta-forever` `bf16tc` + ABI translation) + `llama.cpp` prefill/decode parity.
 - Native clean-room `xavier-nvml` (`0 MiB` CMA), `xcufile` GDS (`nvidia-fs`), `xavier-tools` (`NVENC`/`NVDEC`/`VIC` + power/fan/EMC), and `xavier-lite` (`sm_72` W4A16 server).
 - Four standalone private Apache-2.0 repositories extracted, scrubbed, and passing `audit-license --check-history` (`0` findings).
-- `nvdriver` Stages `0..3` live-verified on Xavier silicon (`nvidia_rs.ko` + `nvidia_rs_drm.ko`), plus 8-gate live `/dev/nvgpu` + SwiGLU + Causal Attention runner and `9` upstream PRs merge-ready with `0` unresolved threads.
+- `nvdriver` Stages `0..5` (`nvidia_rs.ko` + `nvidia_rs_drm.ko`) live-verified on Xavier silicon (`PMU HS ACR OK` with `mb0=0`, `gr=1`, `img_sz=228608`, `ecc=0`), plus 8-gate live `/dev/nvgpu` + SwiGLU + Causal Attention runner and `9` upstream PRs merge-ready with `0` unresolved threads.
 
 ### Needs Fix / Known Caveats
-1. **`nvdriver` Stage 4 PMU HS ACR (`mb0=0x00000007`):** Decode `0x07` against Xavier `acr_ucode_prod.bin` (`flcn_acr_desc_v1` `regions.region_props[0]` / WPR1 alignment or shadow copy expectation on integrated Tegra) to clear `PMU_MAILBOX0` to `0` and unlock live Stage 5 GR/FECS handshake.
-2. **12-hour Continuous Stability Soak:** Earlier 12 h run ended early (`INCOMPLETE`); complete an uninterrupted 12 h soak + idle/load/DRM validation run.
-3. **Display & Session Polish:** `4K60` HDMI link signal integrity (SCDC errors), HDMI default audio sink auto-selection across cold TV-off boots, wired keyboard/lock-screen/SDDM text-entry verification, `foot` / `Xwayland` / explicit-sync caveats in opt-in `omarchy-gpu`.
-4. **Python & AI Packaging:** Clean reproducible from-scratch PyTorch `sm_72` wheel rebuild with `pip check` dependency closure; CUDA managed-memory semantics (`concurrentManagedAccess`); ONNX Runtime `uint16` QDQ / shape-subgraph gaps; TensorRT `10.x` T194 incompatibility.
-5. **Security & Kernel Minor Fixes:** Enable `CONFIG_PROC_CHILDREN=y` for Nautilus terminal-cwd helper; audit legacy account credential rotation on hardware targets cleanly without tracking secrets.
+1. **12-hour Continuous Stability Soak:** Earlier 12 h run ended early (`INCOMPLETE`); complete an uninterrupted 12 h soak + idle/load/DRM validation run.
+2. **Display & Session Polish:** `4K60` HDMI link signal integrity (SCDC errors), HDMI default audio sink auto-selection across cold TV-off boots, wired keyboard/lock-screen/SDDM text-entry verification, `foot` / `Xwayland` / explicit-sync caveats in opt-in `omarchy-gpu`.
+3. **Python & AI Packaging:** Clean reproducible from-scratch PyTorch `sm_72` wheel rebuild with `pip check` dependency closure; CUDA managed-memory semantics (`concurrentManagedAccess`); ONNX Runtime `uint16` QDQ / shape-subgraph gaps; TensorRT `10.x` T194 incompatibility.
+4. **Security & Kernel Minor Fixes:** Enable `CONFIG_PROC_CHILDREN=y` for Nautilus terminal-cwd helper; audit legacy account credential rotation on hardware targets cleanly without tracking secrets.
 
 ### Needs Implementation (Next Milestones)
 1. **`nvdriver` Native Compute Without `nvgpu` (Stages `6..9`):** Wire `nvidia_rs.ko` IOMMU/sysmem VMM allocation, channel/TSG/runlist creation, `USERD` doorbell mapping, and GR context-switch inside kernel C/Rust glue so `gv11b_bridge`-style compute runs purely on `nvidia_rs.ko` (`nvgpu` unloaded).
