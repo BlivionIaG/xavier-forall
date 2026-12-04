@@ -24,12 +24,12 @@ id = "xavier-dev"
 repo = "BlivionIaG/xavier-dev"
 local_dir = "xavier"
 role = "monorepo-workbench"
-visibility = "private"
+visibility = "public"
 default_branch = "main"
 license = "Apache-2.0 (scripts/tools); GPL-2.0-only (kernel configs/patches)"
 compat_kernel = "Linux 7.3.6-xavier1-gpu / 7.3.6-xavier4k-gpu / 6.18.63-xavier3-gpu"
 compat_cuda = "CUDA 12.6.85 + R36.5.2 userland"
-owns = ["mainline kernel patches", "PKGBUILDs", "Ansible playbooks", "xavier-nvml", "xcufile", "xavier-media", "xavier-power", "xavier_lite", "validation suites"]
+owns = ["mainline kernel patches", "PKGBUILDs", "Ansible playbooks", "xavier-nvml", "xcufile", "xavier-media", "xavier-power", "xavier_lite", "validation suites", "scrubbed engineering reports"]
 
 [[repos]]
 id = "xavier-os"

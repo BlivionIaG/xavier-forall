@@ -45,7 +45,7 @@ flowchart TD
 | Repository | Role | Visibility | Primary Branch | License |
 |---|---|---|---|---|
 | `BlivionIaG/xavier-forall` | Meta-manifest, compatibility matrix, cross-repo CLI & license gate | Public | `main` | Apache-2.0 |
-| `BlivionIaG/xavier-dev` | Internal maintainer workbench, mainline kernel patches, validation & research | Private | `main` | Apache-2.0 / GPL-2.0 |
+| `BlivionIaG/xavier-dev` | Maintainer workbench, mainline kernel patches, validation & scrubbed engineering reports | Public | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/xavier-os` | Scrubbed Arch Linux ARM distribution recipes & package lock/manifest | Public | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/volta-forever` | Fork of `nbald/volta-forever`: CUDA 13.0 + `bf16tc` + `sm_72` proxy & ABI bridge | Public | `feat/aarch64-xavier-sm72` | Apache-2.0 / LGPL-2.1 |
 | `BlivionIaG/nvdriver` | Fork of `nvdriver/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver (live-verified Stages 0–5 + `nvdriver_cuda` shim) | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |

@@ -47,6 +47,8 @@ class TestXavierForall(unittest.TestCase):
         )
         split_ids = {s["id"] for s in data["planned_splitouts"]}
         self.assertEqual(split_ids, {"xavier-nvml", "xcufile", "xavier-tools", "xavier-lite"})
+        for r in data["repos"]:
+            self.assertEqual(r["visibility"], "public")
         for s in data["planned_splitouts"]:
             self.assertEqual(s["gate_status"], "published-public-audited")
 

@@ -11,7 +11,7 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 | Repository | Role | Branch | Status Summary |
 |---|---|---|---|
 | `BlivionIaG/xavier-forall` | Meta-manifest, sync/PR CLI, license audit & coverage tracker | `main` | Active (`audit-all`, `verify-driver`, `pr-status`) |
-| `BlivionIaG/xavier-dev` | Monorepo workbench, kernel patches, PKGBUILDs, test suites | `main` | Active (`169`-row feature baseline) |
+| `BlivionIaG/xavier-dev` | Monorepo workbench, kernel patches, PKGBUILDs, test suites | `main` | Public (`412`-commit scrubbed history; `169`-row feature baseline) |
 | `BlivionIaG/xavier-os` | Scrubbed reproducible Arch Linux ARM distribution recipes | `main` | Public release `v0.2.5`; unsigned local repo (Gate B open) |
 | `BlivionIaG/volta-forever` | CUDA `13.0.2` toolchain + `bf16tc` + ABI bridge on CUDA `12.6` | `feat/aarch64-xavier-sm72` | Live-verified (`llama.cpp`, `cuda-extended` `27/0`) |
 | `BlivionIaG/nvdriver` | Open Rust ARM64 PCIe + internal `GV11B` Linux `7.3` driver | `feat/arm64-xavier-gv11b` | Live-verified Stages `0..5` (PMU HS ACR + FECS/GPCCS + GR) + DRM |
