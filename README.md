@@ -44,29 +44,29 @@ flowchart TD
 
 | Repository | Role | Visibility | Primary Branch | License |
 |---|---|---|---|---|
-| `BlivionIaG/xavier-forall` | Meta-manifest, compatibility matrix, cross-repo CLI & license gate | Private | `main` | Apache-2.0 |
-| `BlivionIaG/xavier-dev` | Primary engineering monorepo, mainline kernel patches, validation & research | Private | `main` | Apache-2.0 / GPL-2.0 |
-| `BlivionIaG/xavier-os` | Scrubbed Arch Linux ARM distribution recipes & package lock/manifest | Private | `main` | Apache-2.0 / GPL-2.0 |
+| `BlivionIaG/xavier-forall` | Meta-manifest, compatibility matrix, cross-repo CLI & license gate | Public | `main` | Apache-2.0 |
+| `BlivionIaG/xavier-dev` | Internal maintainer workbench, mainline kernel patches, validation & research | Private | `main` | Apache-2.0 / GPL-2.0 |
+| `BlivionIaG/xavier-os` | Scrubbed Arch Linux ARM distribution recipes & package lock/manifest | Public | `main` | Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/volta-forever` | Fork of `nbald/volta-forever`: CUDA 13.0 + `bf16tc` + `sm_72` proxy & ABI bridge | Public | `feat/aarch64-xavier-sm72` | Apache-2.0 / LGPL-2.1 |
-| `BlivionIaG/nvdriver` | Fork of `QuixiAI/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver (live-verified Stages 0–5) | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |
+| `BlivionIaG/nvdriver` | Fork of `nvdriver/nvdriver`: ARM64 PCIe + internal `GV11B` Linux 7.3 Rust driver (live-verified Stages 0–5 + `nvdriver_cuda` shim) | Public | `feat/arm64-xavier-gv11b` | MIT / Apache-2.0 / GPL-2.0 |
 | `BlivionIaG/TensorFold` | Fork of `ashhart/TensorFold`: Volta `sm_72` inference compute & kernels | Public | `feat/xavier-sm72-lfm3-omni` | Apache-2.0 |
-| `BlivionIaG/xavier-nvml` | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | Private | `main` | Apache-2.0 |
-| `BlivionIaG/xcufile` | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | Private | `main` | Apache-2.0 |
-| `BlivionIaG/xavier-tools` | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack | Private | `main` | Apache-2.0 |
-| `BlivionIaG/xavier-lite` | PagedAttention-lite W4A16 inference server with native `sm_72` kernels | Private | `main` | Apache-2.0 |
+| `BlivionIaG/xavier-nvml` | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | Public | `main` | Apache-2.0 |
+| `BlivionIaG/xcufile` | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | Public | `main` | Apache-2.0 |
+| `BlivionIaG/xavier-tools` | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack | Public | `main` | Apache-2.0 |
+| `BlivionIaG/xavier-lite` | PagedAttention-lite W4A16 inference server with native `sm_72` kernels | Public | `main` | Apache-2.0 |
 
 ---
 
-## Standalone Split-Outs (Extracted & License-Audited)
+## Standalone Split-Outs (Published & License-Audited)
 
-All 4 standalone extractions are **private** repositories with clean git histories passing `bin/xavier-forall audit-license --check-history` (0 findings):
+All 4 standalone extractions are **public** repositories with clean git histories passing `bin/xavier-forall audit-license --check-history` (0 findings):
 
 | Target Repository | Source in `xavier-dev` | License | Scope | Gate |
 |---|---|---|---|---|
-| `BlivionIaG/xavier-nvml` | `xavier_os/nvml/` | Apache-2.0 | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | `extracted-private-audited` |
-| `BlivionIaG/xcufile` | `xavier_os/gds/xcufile/` | Apache-2.0 | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | `extracted-private-audited` |
-| `BlivionIaG/xavier-tools` | `xavier_os/{media,scripts/media,scripts/power}/` | Apache-2.0 | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack | `extracted-private-audited` |
-| `BlivionIaG/xavier-lite` | `xavier_lite/` | Apache-2.0 | PagedAttention-lite W4A16 inference server with native `sm_72` kernels | `extracted-private-audited` |
+| `BlivionIaG/xavier-nvml` | `xavier_os/nvml/` | Apache-2.0 | Clean-room `libnvidia-ml.so.1` & `nvidia-smi` (0 MiB CMA cost) | `published-public-audited` |
+| `BlivionIaG/xcufile` | `xavier_os/gds/xcufile/` | Apache-2.0 | Clean-room synchronous GPUDirect Storage (`cuFile*`) client over `nvidia-fs` | `published-public-audited` |
+| `BlivionIaG/xavier-tools` | `xavier_os/{media,scripts/media,scripts/power}/` | Apache-2.0 | Native V4L2 M2M `NVENC`/`NVDEC`/`VIC` CLI + mainline power/fan/EMC stack | `published-public-audited` |
+| `BlivionIaG/xavier-lite` | `xavier_lite/` | Apache-2.0 | PagedAttention-lite W4A16 inference server with native `sm_72` kernels | `published-public-audited` |
 
 ---
 

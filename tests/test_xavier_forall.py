@@ -48,7 +48,7 @@ class TestXavierForall(unittest.TestCase):
         split_ids = {s["id"] for s in data["planned_splitouts"]}
         self.assertEqual(split_ids, {"xavier-nvml", "xcufile", "xavier-tools", "xavier-lite"})
         for s in data["planned_splitouts"]:
-            self.assertEqual(s["gate_status"], "extracted-private-audited")
+            self.assertEqual(s["gate_status"], "published-public-audited")
 
     def test_format_pr_lines_and_parser(self) -> None:
         mod = load_cli_module()

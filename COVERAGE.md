@@ -12,7 +12,7 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 |---|---|---|---|
 | `BlivionIaG/xavier-forall` | Meta-manifest, sync/PR CLI, license audit & coverage tracker | `main` | Active (`audit-all`, `verify-driver`, `pr-status`) |
 | `BlivionIaG/xavier-dev` | Monorepo workbench, kernel patches, PKGBUILDs, test suites | `main` | Active (`169`-row feature baseline) |
-| `BlivionIaG/xavier-os` | Scrubbed reproducible Arch Linux ARM distribution recipes | `main` | Tagged `v0.2.4`; unsigned local repo (Gate B open) |
+| `BlivionIaG/xavier-os` | Scrubbed reproducible Arch Linux ARM distribution recipes | `main` | Public release `v0.2.5`; unsigned local repo (Gate B open) |
 | `BlivionIaG/volta-forever` | CUDA `13.0.2` toolchain + `bf16tc` + ABI bridge on CUDA `12.6` | `feat/aarch64-xavier-sm72` | Live-verified (`llama.cpp`, `cuda-extended` `27/0`) |
 | `BlivionIaG/nvdriver` | Open Rust ARM64 PCIe + internal `GV11B` Linux `7.3` driver | `feat/arm64-xavier-gv11b` | Live-verified Stages `0..5` (PMU HS ACR + FECS/GPCCS + GR) + DRM |
 | `BlivionIaG/TensorFold` | Volta `sm_72` inference engine & Vulkan compute | `feat/xavier-sm72-lfm3-omni` | Live-verified Vulkan stages `1..5` & `sm_72` compute |
@@ -77,13 +77,13 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 
 ### 4.2 Live Userspace Bridge (`gv11b_bridge` over `/dev/nvgpu/igpu0/*` + `/dev/nvmap`)
 
-- **Live-Verified (8 Gates, zero `libcuda.so.1`):** `nv_rs_core` chip detection (`0x15b`), `gv11b_fw` validation, `VOLTA_DMA_COPY_A` (`0xc3b5`, `8.84 GB/s`), custom `sm_72` CUBIN execution (`axpy`, `0.474 TFLOPS` double-buffered `64x64` WMMA GEMM, SwiGLU MLP, 3-kernel Multi-Head Causal Self-Attention with `0.000000` max diff), `USERMODE_SUBMIT` (`75,140 launches/s`, `10.7 us` median), `nv_rs_core::rmapi` `CLASS_SYSTEM` USERD + `CMD_SCHEDULE` (`NvStatus::OK`), `0` FD / `0 KiB` CMA leaks.
+- **Live-Verified (8 Gates + Real-World LLM/VLM, zero `libcuda.so.1`):** `nv_rs_core` chip detection (`0x15b`), `gv11b_fw` validation, `VOLTA_DMA_COPY_A` (`0xc3b5`, `40.54 GB/s` streaming BW with `0x805` CE coherence), custom `sm_72` CUBIN execution (`axpy`, `0.474 TFLOPS` double-buffered `64x64` WMMA GEMM, SwiGLU MLP, 3-kernel Multi-Head Causal Self-Attention with `0.000000` max diff), `USERMODE_SUBMIT` (`75,140 launches/s`, `10.7 us` median), `nv_rs_core::rmapi` `CLASS_SYSTEM` USERD + `CMD_SCHEDULE` (`NvStatus::OK`), `NVC3C0_SET_SKEDCHECK (0x023c=1)` unlocking `> 48 KiB` SMEM (`98,304 B`), `0` FD / `0 KiB` CMA leaks, and `25w-perf` 3-way `TensorFold` parity (`75/75` runs, `100%` bit-exact SHA match vs Stock CUDA 12.6 & `volta-forever`, `<= 45.0 °C`: `Inkling-2-Mini-HI2-3.5bpw` `18.53` tok/s DSpark, `LFM3-1.7B` W8A8 `62.1` tok/s DSpark / `331 ms` 36K KV cache TTFT, `LFM3-Omni-2B` vision `503.0` tok/s `vis256` & `44.2` tok/s DSpark).
 
-### 4.3 Upstream `QuixiAI/nvdriver` PR Stack (Branch Sync Status)
+### 4.3 Upstream `nvdriver/nvdriver` PR Stack (Branch Sync Status)
 
-- **Merged (8 PRs):** `#224` (ARM64/PAC/LP64), `#355` (`GV11B` arch/MMU/`gv11b_fw`), `#356` (`GV11B` RMAPI/USERD), `#437` (pre-GSP bring-up plan), `#440` (Volta 3D/2D classes), `#443` (10W–30W caps), `#444` (bus-agnostic hwmon), `#452` (no discrete NVDEC/NVENC on `GV11B`).
-- **Open & Mergeable Ready PRs (9 PRs, `0` unresolved review threads):** `#385`, `#434`, `#438`, `#439`, `#441`, `#467`, `#468`, `#469`, `#470`.
-- **Open Draft PRs (2 PRs, `MERGEABLE`):** `#435` (depends on `#385` + `#434`), `#455` (bring-up docs & parity matrix; held until `#385`/`#434`/`#435`/`#441` land).
+- **Merged (10 PRs):** `#224` (ARM64/PAC/LP64), `#355` (`GV11B` arch/MMU/`gv11b_fw`), `#356` (`GV11B` RMAPI/USERD), `#437` (pre-GSP bring-up plan), `#438` (`sm_72` GR params/identity/CE caps), `#440` (Volta 3D/2D classes), `#443` (10W–30W caps), `#444` (bus-agnostic hwmon), `#452` (no discrete NVDEC/NVENC on `GV11B`), `#467` (GPCCLK OPP table & hwmon policy).
+- **Open & Mergeable Ready PRs (7 PRs, rebased on `master` `5879d3b3`, `0` unresolved review threads):** `#385`, `#434`, `#439`, `#441`, `#468`, `#469`, `#470`.
+- **Open Draft PRs (2 PRs):** `#435` (depends on `#385` + `#434`), `#455` (`MERGEABLE`, bring-up docs & parity matrix; held until `#385`/`#434`/`#435`/`#441` land).
 
 ---
 
@@ -93,8 +93,8 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 - Mainline `7.3.6-xavier1-gpu` default desktop boot, `6.18.63-xavier3-gpu` LTS rollback, and `7.3.6-xavier4k-gpu` (`64 KiB` GDS) label.
 - Pure CUDA `12.6.85` stack + opt-in CUDA `13.0.2` (`volta-forever` `bf16tc` + ABI translation) + `llama.cpp` prefill/decode parity.
 - Native clean-room `xavier-nvml` (`0 MiB` CMA), `xcufile` GDS (`nvidia-fs`), `xavier-tools` (`NVENC`/`NVDEC`/`VIC` + power/fan/EMC), and `xavier-lite` (`sm_72` W4A16 server).
-- Four standalone private Apache-2.0 repositories extracted, scrubbed, and passing `audit-license --check-history` (`0` findings).
-- `nvdriver` Stages `0..5` (`nvidia_rs.ko` + `nvidia_rs_drm.ko`) live-verified on Xavier silicon (`PMU HS ACR OK` with `mb0=0`, `gr=1`, `img_sz=228608`, `ecc=0`), plus 8-gate live `/dev/nvgpu` + SwiGLU + Causal Attention runner and `9` upstream PRs merge-ready with `0` unresolved threads.
+- Four standalone Apache-2.0 repositories published publicly with clean git histories passing `audit-license --check-history` (`0` findings).
+- `nvdriver` Stages `0..5` (`nvidia_rs.ko` + `nvidia_rs_drm.ko`) live-verified on Xavier silicon (`PMU HS ACR OK` with `mb0=0`, `gr=1`, `img_sz=228608`, `ecc=0`), plus 8-gate + 3-way `Inkling-2`/`LFM3` W8A8 zero-`libcuda.so.1` runner (`75/75` bit-exact runs) and `7` ready upstream PRs cleanly rebased on `nvdriver/nvdriver@5879d3b3`.
 
 ### Needs Fix / Known Caveats
 1. **12-hour Continuous Stability Soak:** Earlier 12 h run ended early (`INCOMPLETE`); complete an uninterrupted 12 h soak + idle/load/DRM validation run.
@@ -104,6 +104,6 @@ Single-place index of what works on live **NVIDIA Jetson AGX Xavier (`Tegra194` 
 
 ### Needs Implementation (Next Milestones)
 1. **`nvdriver` Native Compute Without `nvgpu` (Stages `6..9`):** Wire `nvidia_rs.ko` IOMMU/sysmem VMM allocation, channel/TSG/runlist creation, `USERD` doorbell mapping, and GR context-switch inside kernel C/Rust glue so `gv11b_bridge`-style compute runs purely on `nvidia_rs.ko` (`nvgpu` unloaded).
-2. **Upstream `QuixiAI/nvdriver` Promotion:** Merge/land ready stack (`#385..#470`), then rebase and promote `#435` and `#455` (`docs/GPU_BRINGUP_GUIDE.md` Stage-3c updates).
+2. **Upstream `nvdriver/nvdriver` Promotion:** Merge/land ready stack (`#385`, `#434`, `#439`, `#441`, `#468`, `#469`, `#470`), then rebase and promote `#435` and `#455` (`docs/GPU_BRINGUP_GUIDE.md` Stage-3c updates).
 3. **`xavier-os` Gate B Signing & Stale eMMC Cleanup:** Sign `[xavier-os]` Arch package repository cleanly and verify two independent identical mainline kernel builds; retire stale eMMC backup partition after retention verification.
 4. **Multi-Board Validation (Hardware-Dependent):** Cross-board NCCL all-reduce and clean-install verification once a second AGX Xavier unit is available.
